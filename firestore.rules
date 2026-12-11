@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['COMPUTER', 'MONITOR', 'PRINTER', 'SCANNER', 'UPS', 'NETWORKING', 'ACCESSORY'];
+    }
+
+    function isValidAssetType(t) {
+      return t in ['MAIN_SYSTEM', 'PERIPHERAL', 'ACCESSORY'];
+    }
+
+    function isValidCondition(cond) {
+      return cond in ['SERVICEABLE', 'REPAIRABLE', 'UNSERVICEABLE', 'CONDEMNED'];
+    }
+
+    function isValidAsset(data) {
+      return data.assetCode is string && data.assetCode.size() >= 2 && data.assetCode.size() <= 40 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             isValidCategory(data.category) &&
+             isValidAssetType(data.assetType) &&
+             data.serialNumber is string && data.serialNumber.size() <= 64 &&
+             data.specifications is string && data.specifications.size() <= 200 &&
+             data.accessoriesIncluded is string && data.accessoriesIncluded.size() <= 200 &&
+             data.totalQty is int && data.totalQty >= 1 && data.totalQty <= 100000 &&
+             data.storekeeperQty is int && data.storekeeperQty >= 0 &&
+             data.edpInchargeQty is int && data.edpInchargeQty >= 0 &&
+             data.distributedQty is int && data.distributedQty >= 0 &&
+             data.condemnedQty is int && data.condemnedQty >= 0 &&
+             (data.storekeeperQty + data.edpInchargeQty + data.distributedQty + data.condemnedQty == data.totalQty) &&
+             isValidCondition(data.condition) &&
+             data.voucherNo is string && data.voucherNo.size() <= 40 &&
+             data.remarks is string && data.remarks.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMovementType(t) {
+      return t in [
+        'STORE_RECEIPT',
+        'ISSUE_TO_EDP',
+        'EDP_RECEIVE_ACK',
+        'DISTRIBUTE_TO_SECTION',
+        'RETURN_TO_EDP',
+        'SEND_TO_CONDEMNATION'
+      ];
+    }
+
+    function isValidAckStatus(s) {
+      return s in ['PENDING_ACK', 'ACKNOWLEDGED', 'COMPLETED'];
+    }
+
+    function isValidMovement(data) {
+      return isValidId(data.assetId) &&
+             data.assetCode is string && data.assetCode.size() >= 2 && data.assetCode.size() <= 40 &&
+             data.assetName is string && data.assetName.size() >= 2 && data.assetName.size() <= 80 &&
+             isValidMovementType(data.movementType) &&
+             data.fromCustodian is string && data.fromCustodian.size() >= 2 && data.fromCustodian.size() <= 60 &&
+             data.toCustodian is string && data.toCustodian.size() >= 2 && data.toCustodian.size() <= 60 &&
+             data.sectionName is string && data.sectionName.size() <= 60 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+             data.voucherNo is string && data.voucherNo.size() >= 1 && data.voucherNo.size() <= 40 &&
+             data.accessoriesNote is string && data.accessoriesNote.size() <= 200 &&
+             isValidAckStatus(data.acknowledgementStatus) &&
+             data.remarks is string && data.remarks.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDemandStatus(s) {
+      return s in ['BALANCED', 'DEMAND_REQUIRED', 'DEMAND_RAISED', 'SURPLUS'];
+    }
+
+    function isValidAuthorisation(data) {
+      return isValidCategory(data.category) &&
+             data.itemTitle is string && data.itemTitle.size() >= 2 && data.itemTitle.size() <= 80 &&
+             data.sectionName is string && data.sectionName.size() >= 2 && data.sectionName.size() <= 60 &&
+             data.authorisedQty is int && data.authorisedQty >= 0 && data.authorisedQty <= 100000 &&
+             data.demandQty is int && data.demandQty >= 0 && data.demandQty <= 100000 &&
+             isValidDemandStatus(data.demandStatus) &&
+             data.demandRefNo is string && data.demandRefNo.size() <= 40 &&
+             data.justification is string && data.justification.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBoardStatus(s) {
+      return s in ['PROPOSED', 'BOARD_REVIEW', 'CONDEMNED', 'DISPOSED', 'RETAINED'];
+    }
+
+    function isValidCondemnation(data) {
+      return isValidId(data.assetId) &&
+             data.assetCode is string && data.assetCode.size() >= 2 && data.assetCode.size() <= 40 &&
+             data.assetName is string && data.assetName.size() >= 2 && data.assetName.size() <= 80 &&
+             isValidCategory(data.category) &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+             data.reportedBy in ['STOREKEEPER', 'INCHARGE_EDP'] &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 240 &&
+             data.boardRefNo is string && data.boardRefNo.size() <= 40 &&
+             isValidBoardStatus(data.boardStatus) &&
+             data.boardRemarks is string && data.boardRemarks.size() <= 240 &&
+             data.replacementDemanded is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /assets/{assetId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(assetId);
+        allow create: if isOwner(userId) &&
+                         isValidId(assetId) &&
+                         incoming().keys().hasAll([
+                           'assetCode', 'name', 'category', 'assetType', 'serialNumber',
+                           'specifications', 'accessoriesIncluded', 'totalQty', 'storekeeperQty',
+                           'edpInchargeQty', 'distributedQty', 'condemnedQty', 'condition',
+                           'voucherNo', 'remarks', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'assetCode', 'name', 'category', 'assetType', 'serialNumber',
+                           'specifications', 'accessoriesIncluded', 'totalQty', 'storekeeperQty',
+                           'edpInchargeQty', 'distributedQty', 'condemnedQty', 'condition',
+                           'voucherNo', 'remarks', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAsset(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(assetId) &&
+                         isValidAsset(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'assetCode', 'name', 'category', 'assetType', 'serialNumber',
+                           'specifications', 'accessoriesIncluded', 'totalQty', 'storekeeperQty',
+                           'edpInchargeQty', 'distributedQty', 'condemnedQty', 'condition',
+                           'voucherNo', 'remarks', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(assetId);
+      }
+
+      match /ledgerMovements/{movementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow create: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         incoming().keys().hasAll([
+                           'assetId', 'assetCode', 'assetName', 'movementType',
+                           'fromCustodian', 'toCustodian', 'sectionName', 'quantity',
+                           'voucherNo', 'accessoriesNote', 'acknowledgementStatus',
+                           'remarks', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'assetId', 'assetCode', 'assetName', 'movementType',
+                           'fromCustodian', 'toCustodian', 'sectionName', 'quantity',
+                           'voucherNo', 'accessoriesNote', 'acknowledgementStatus',
+                           'remarks', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMovement(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/assets/$(incoming().assetId));
+        allow update: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         isValidMovement(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().assetId == existing().assetId &&
+                         existing().acknowledgementStatus != 'COMPLETED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'acknowledgementStatus', 'remarks', 'accessoriesNote', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /authorisations/{authId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(authId);
+        allow create: if isOwner(userId) &&
+                         isValidId(authId) &&
+                         incoming().keys().hasAll([
+                           'category', 'itemTitle', 'sectionName', 'authorisedQty',
+                           'demandQty', 'demandStatus', 'demandRefNo', 'justification',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'category', 'itemTitle', 'sectionName', 'authorisedQty',
+                           'demandQty', 'demandStatus', 'demandRefNo', 'justification',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAuthorisation(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(authId) &&
+                         isValidAuthorisation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'category', 'itemTitle', 'sectionName', 'authorisedQty',
+                           'demandQty', 'demandStatus', 'demandRefNo', 'justification',
+                           'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(authId);
+      }
+
+      match /condemnations/{condemnationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(condemnationId);
+        allow create: if isOwner(userId) &&
+                         isValidId(condemnationId) &&
+                         incoming().keys().hasAll([
+                           'assetId', 'assetCode', 'assetName', 'category', 'quantity',
+                           'reportedBy', 'reason', 'boardRefNo', 'boardStatus',
+                           'boardRemarks', 'replacementDemanded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'assetId', 'assetCode', 'assetName', 'category', 'quantity',
+                           'reportedBy', 'reason', 'boardRefNo', 'boardStatus',
+                           'boardRemarks', 'replacementDemanded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCondemnation(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/assets/$(incoming().assetId));
+        allow update: if isOwner(userId) &&
+                         isValidId(condemnationId) &&
+                         isValidCondemnation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().assetId == existing().assetId &&
+                         existing().boardStatus != 'DISPOSED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'boardRefNo', 'boardStatus', 'boardRemarks', 'replacementDemanded', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(condemnationId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "EDP Ledger",
+  "description": "Computer & peripheral inventory ledger controlled by Storekeeper and Incharge EDP with section distribution, authorisation vs holding, demand, and condemnation board records.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

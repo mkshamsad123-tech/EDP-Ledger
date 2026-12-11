@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "AssetItem": {
+      "title": "AssetItem",
+      "description": "Computer, peripheral, or accessory item tracked from Storekeeper central store through Incharge EDP, Sections, and Condemnation Board.",
+      "type": "object",
+      "properties": {
+        "assetCode": { "type": "string", "description": "Unique asset or stock code." },
+        "name": { "type": "string", "description": "Equipment or peripheral name and model." },
+        "category": {
+          "type": "string",
+          "enum": ["COMPUTER", "MONITOR", "PRINTER", "SCANNER", "UPS", "NETWORKING", "ACCESSORY"],
+          "description": "Hardware category."
+        },
+        "assetType": {
+          "type": "string",
+          "enum": ["MAIN_SYSTEM", "PERIPHERAL", "ACCESSORY"],
+          "description": "Classification as main computer system, peripheral, or accessory."
+        },
+        "serialNumber": { "type": "string", "description": "Manufacturer serial number or batch ref." },
+        "specifications": { "type": "string", "description": "Hardware specs such as CPU, RAM, storage, DPI, or wattage." },
+        "accessoriesIncluded": { "type": "string", "description": "All bundled/tracked accessories with Storekeeper full control." },
+        "totalQty": { "type": "integer", "description": "Total registered quantity." },
+        "storekeeperQty": { "type": "integer", "description": "Quantity held in Storekeeper custody." },
+        "edpInchargeQty": { "type": "integer", "description": "Quantity received by Incharge EDP awaiting section distribution." },
+        "distributedQty": { "type": "integer", "description": "Quantity distributed to required sections." },
+        "condemnedQty": { "type": "integer", "description": "Quantity transferred to Condemnation Board." },
+        "condition": {
+          "type": "string",
+          "enum": ["SERVICEABLE", "REPAIRABLE", "UNSERVICEABLE", "CONDEMNED"],
+          "description": "Current serviceability condition."
+        },
+        "voucherNo": { "type": "string", "description": "Storekeeper receipt voucher number." },
+        "remarks": { "type": "string", "description": "Storekeeper or EDP notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "assetCode", "name", "category", "assetType", "serialNumber", "specifications",
+        "accessoriesIncluded", "totalQty", "storekeeperQty", "edpInchargeQty",
+        "distributedQty", "condemnedQty", "condition", "voucherNo", "remarks",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LedgerMovement": {
+      "title": "LedgerMovement",
+      "description": "Custody transfer record between Storekeeper, Incharge EDP, Required Sections, and Condemnation Board.",
+      "type": "object",
+      "properties": {
+        "assetId": { "type": "string", "description": "Referenced AssetItem document ID." },
+        "assetCode": { "type": "string", "description": "Snapshot of asset code." },
+        "assetName": { "type": "string", "description": "Snapshot of asset name." },
+        "movementType": {
+          "type": "string",
+          "enum": [
+            "STORE_RECEIPT",
+            "ISSUE_TO_EDP",
+            "EDP_RECEIVE_ACK",
+            "DISTRIBUTE_TO_SECTION",
+            "RETURN_TO_EDP",
+            "SEND_TO_CONDEMNATION"
+          ],
+          "description": "Type of inventory movement."
+        },
+        "fromCustodian": { "type": "string", "description": "Issuing custodian." },
+        "toCustodian": { "type": "string", "description": "Receiving custodian or section." },
+        "sectionName": { "type": "string", "description": "Target or source department/section." },
+        "quantity": { "type": "integer", "description": "Quantity moved." },
+        "voucherNo": { "type": "string", "description": "Issue or receipt voucher number." },
+        "accessoriesNote": { "type": "string", "description": "Accessories verified/issued with the equipment." },
+        "acknowledgementStatus": {
+          "type": "string",
+          "enum": ["PENDING_ACK", "ACKNOWLEDGED", "COMPLETED"],
+          "description": "EDP/Section receipt acknowledgement status."
+        },
+        "remarks": { "type": "string", "description": "Movement notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "assetId", "assetCode", "assetName", "movementType", "fromCustodian",
+        "toCustodian", "sectionName", "quantity", "voucherNo", "accessoriesNote",
+        "acknowledgementStatus", "remarks", "createdAt", "updatedAt"
+      ]
+    },
+    "AuthorisationRecord": {
+      "title": "AuthorisationRecord",
+      "description": "Authorised scale vs holding comparison record for preparing further demands.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["COMPUTER", "MONITOR", "PRINTER", "SCANNER", "UPS", "NETWORKING", "ACCESSORY"],
+          "description": "Equipment category."
+        },
+        "itemTitle": { "type": "string", "description": "Standard authorised item nomenclature." },
+        "sectionName": { "type": "string", "description": "Section or All Sections." },
+        "authorisedQty": { "type": "integer", "description": "Sanctioned authorised quantity." },
+        "demandQty": { "type": "integer", "description": "Prepared further demand quantity." },
+        "demandStatus": {
+          "type": "string",
+          "enum": ["BALANCED", "DEMAND_REQUIRED", "DEMAND_RAISED", "SURPLUS"],
+          "description": "Demand workflow status."
+        },
+        "demandRefNo": { "type": "string", "description": "Demand indent or reference number." },
+        "justification": { "type": "string", "description": "Justification for further demand." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "category", "itemTitle", "sectionName", "authorisedQty", "demandQty",
+        "demandStatus", "demandRefNo", "justification", "createdAt", "updatedAt"
+      ]
+    },
+    "CondemnationRecord": {
+      "title": "CondemnationRecord",
+      "description": "Condemnation Board item register for unserviceable / BER computers and peripherals.",
+      "type": "object",
+      "properties": {
+        "assetId": { "type": "string", "description": "Referenced AssetItem document ID." },
+        "assetCode": { "type": "string", "description": "Asset code." },
+        "assetName": { "type": "string", "description": "Asset name." },
+        "category": {
+          "type": "string",
+          "enum": ["COMPUTER", "MONITOR", "PRINTER", "SCANNER", "UPS", "NETWORKING", "ACCESSORY"],
+          "description": "Hardware category."
+        },
+        "quantity": { "type": "integer", "description": "Quantity submitted to Condemnation Board." },
+        "reportedBy": {
+          "type": "string",
+          "enum": ["STOREKEEPER", "INCHARGE_EDP"],
+          "description": "Authority proposing condemnation."
+        },
+        "reason": { "type": "string", "description": "Technical defect or BER justification." },
+        "boardRefNo": { "type": "string", "description": "Condemnation Board proceeding reference." },
+        "boardStatus": {
+          "type": "string",
+          "enum": ["PROPOSED", "BOARD_REVIEW", "CONDEMNED", "DISPOSED", "RETAINED"],
+          "description": "Condemnation Board decision status."
+        },
+        "boardRemarks": { "type": "string", "description": "Board verdict and disposal instructions." },
+        "replacementDemanded": { "type": "boolean", "description": "Whether replacement demand has been initiated." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "assetId", "assetCode", "assetName", "category", "quantity",
+        "reportedBy", "reason", "boardRefNo", "boardStatus", "boardRemarks",
+        "replacementDemanded", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/AssetItem" },
+      "description": "Storekeeper master inventory of computers, peripherals, and accessories."
+    },
+    "/users/{userId}/ledgerMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/LedgerMovement" },
+      "description": "Issue, EDP receipt, section distribution, and return movements."
+    },
+    "/users/{userId}/authorisations/{authId}": {
+      "schema": { "$ref": "#/entities/AuthorisationRecord" },
+      "description": "Authorisation vs holding records for preparing further demands."
+    },
+    "/users/{userId}/condemnations/{condemnationId}": {
+      "schema": { "$ref": "#/entities/CondemnationRecord" },
+      "description": "Condemnation Board proceedings and disposal register."
+    }
+  }
+}
